@@ -1,0 +1,13 @@
+# Preinstalled on Kaggle except papermill and grad-cam (the runner installs those).
+torch>=2.3
+timm>=0.9
+albumentations
+opencv-python
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+tqdm
+grad-cam>=1.5
+papermill

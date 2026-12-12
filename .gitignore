@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*__executed.ipynb
+
+# data / outputs (live on Kaggle, not in git)
+data/
+models/
+eval/
+xai/
+*.pt
+*.pth
