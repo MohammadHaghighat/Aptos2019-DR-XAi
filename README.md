@@ -26,7 +26,22 @@ Deep-learning pipeline on the [APTOS 2019 Blindness Detection](https://www.kaggl
 
 Each stage notebook has a cell tagged `parameters`. The runner's `PARAMS` dict overrides the values in that cell.
 
-## How to run on Kaggle (code pulled from GitHub)
+## Quick start: everything in one Kaggle session
+
+Import [`kaggle_full_pipeline.ipynb`](kaggle_full_pipeline.ipynb) into Kaggle (*File → Import Notebook → Link*), using:
+`https://raw.githubusercontent.com/MohammadHaghighat/Aptos2019-DR-XAi/main/kaggle_full_pipeline.ipynb`
+
+1. Set the accelerator to **GPU P100/T4** and turn **Internet ON**.
+2. Add these inputs: competition `aptos2019-blindness-detection` and dataset `google-brain/messidor2-dr-grades`.
+3. Run *Save Version → Save & Run All*.
+
+The notebook runs preprocess → train → evaluate → XAI in order. At the end it shows all metric tables, confusion matrices, ROC curves, learning curves, CAM grids and ROAD scores.
+
+- `PRESET = "debug"` takes about 25 minutes and is a pipeline check.
+- `"standard"` takes about 9–11 h: 3 backbones × 3 tasks × 5 folds, 10 epochs each.
+- A time guard stops training early enough that evaluation and XAI still fit in Kaggle's 12 h limit.
+
+## How to run on Kaggle, stage by stage (code pulled from GitHub)
 
 1. On Kaggle, go to *Create → New Notebook → File → Import Notebook*. Choose the GitHub tab and import `kaggle_runner.ipynb` from this repo, or upload the file.
 2. In the notebook settings, turn **Internet ON**.
