@@ -426,7 +426,7 @@ def predict(model, loader, device=None, tta: bool = False, amp: bool = True) -> 
             if tta:
                 o = (o + model(torch.flip(x, dims=[3])).float().squeeze(1)) / 2
         outs.append(o.cpu())
-    return torch.cat(outs).numpy()
+    return torch.cat(outs).numpy() if outs else np.empty(0, dtype=np.float32)
 
 
 def predict_paths(model, cfg: TrainConfig, paths, device=None, tta=True, batch_size=32) -> np.ndarray:
