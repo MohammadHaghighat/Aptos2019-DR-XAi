@@ -37,9 +37,11 @@ Import [`kaggle_full_pipeline.ipynb`](kaggle_full_pipeline.ipynb) into Kaggle (*
 
 The notebook runs preprocess → train → evaluate → XAI in order. At the end it shows all metric tables, confusion matrices, ROC curves, learning curves, CAM grids and ROAD scores.
 
-- `PRESET = "debug"` takes about 25 minutes and is a pipeline check.
-- `"standard"` takes about 9–11 h: 3 backbones × 3 tasks × 5 folds, 10 epochs each.
-- A time guard stops training early enough that evaluation and XAI still fit in Kaggle's 12 h limit.
+- Use **GPU T4 x2**: one worker runs per GPU (`train_worker.py`), so two folds train at the same time.
+- Run it with **Save Version** (commit). Interactive editor sessions stop when the browser is idle or closed, and their outputs are lost.
+- `PRESET = "debug"` takes about 20 minutes and is a pipeline check. `"standard"` (3 backbones × 3 tasks × 5 folds, 10 epochs) takes about 7–8 h on T4 x2.
+- After every run, the best checkpoint is tested on the held-out test set. Those metrics are printed and saved as `models/test__*.json`.
+- **Time guard + resume:** training stops early enough that evaluation and XAI still fit in Kaggle's 12 h limit. If runs are missing, start a new version with the previous output attached as an input. Finished models are reused and only the missing runs are trained.
 
 ## How to run on Kaggle, stage by stage (code pulled from GitHub)
 

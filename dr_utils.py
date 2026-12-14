@@ -482,9 +482,11 @@ def train_fold(cfg: TrainConfig, df: pd.DataFrame, fold: int, out_dir, device=No
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            scale = scaler.get_scale()
             scaler.step(opt)
             scaler.update()
-            sched.step()
+            if scaler.get_scale() >= scale:   # optimizer really stepped (no fp16 overflow skip)
+                sched.step()
             tot_loss += loss.item() * len(x)
             n += len(x)
 
@@ -502,7 +504,7 @@ def train_fold(cfg: TrainConfig, df: pd.DataFrame, fold: int, out_dir, device=No
                         "fold": fold, "score": float(best), "epoch": ep + 1}, ckpt)
         else:
             bad += 1
-            if bad >= cfg.patience:
+            if bad >= cfg.patience and ep + 1 < cfg.epochs:
                 log(f"early stop at epoch {ep + 1}")
                 break
 
@@ -511,6 +513,35 @@ def train_fold(cfg: TrainConfig, df: pd.DataFrame, fold: int, out_dir, device=No
     del model, opt
     torch.cuda.empty_cache()
     return oof, history
+
+
+def test_run(ckpt_path, test_df: pd.DataFrame, oof: pd.DataFrame = None, device=None, tta: bool = True):
+    """Evaluate one trained fold model (best epoch) on the held-out test set.
+
+    For grade5 the thresholds are tuned on that fold's validation predictions (`oof`),
+    never on test. Returns (row dict, raw test predictions).
+    """
+    model, cfg, ck = load_model(ckpt_path, device)
+    preds = predict_paths(model, cfg, test_df.path, device, tta=tta)
+    del model
+    torch.cuda.empty_cache()
+    thr = None
+    if TASKS[cfg.task]["kind"] == "regression" and oof is not None:
+        thr = optimize_thresholds(oof.pred, oof.diagnosis)
+    row = {"backbone": cfg.backbone, "task": cfg.task, "fold": ck["fold"], "best_epoch": ck.get("epoch"),
+           "val_" + TASKS[cfg.task]["main_metric"]: ck.get("score"),
+           **{f"test_{k}": v for k, v in task_metrics(cfg.task, test_df.diagnosis, preds, thr).items()
+              if not k.startswith("recall_")}}
+    if thr is not None:
+        row["thresholds"] = [round(float(t), 3) for t in thr]
+    return row, preds
+
+
+def format_test_row(row: dict) -> str:
+    keys = ["test_qwk", "test_acc", "test_macro_f1"] if row["task"] == "grade5" else \
+        ["test_auc", "test_acc", "test_sens", "test_spec", "test_f1"]
+    vals = "  ".join(f"{k[5:]} {row[k]:.4f}" for k in keys)
+    return f"[TEST] {row['backbone']}|{row['task']}|fold{row['fold']} (best ep {row['best_epoch']}): {vals}"
 
 
 # ----------------------------------------------------------------------------
